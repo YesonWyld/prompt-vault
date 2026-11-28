@@ -14,17 +14,23 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Create release from tag
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "$TAG" \
-            --notes-from-tag \
-            --verify-tag \
-            prompt-vault.html \
-            prompt-vault.en.html
+          set -o pipefail
+          gh --version
+          if ! gh release create "$TAG" \
+                --repo "$GITHUB_REPOSITORY" \
+                --title "$TAG" \
+                --notes-from-tag \
+                --verify-tag \
+                prompt-vault.html \
+                prompt-vault.en.html 2>&1 | tee /tmp/release.log; then
+            msg=$(tr '\n' ' ' < /tmp/release.log | cut -c1-900)
+            echo "::error title=release-failed::$msg"
+            exit 1
+          fi
