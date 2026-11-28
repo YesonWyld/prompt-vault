@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Create release from tag
         env:
@@ -22,11 +24,13 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -o pipefail
-          gh --version
+          git fetch --tags --force
+          git tag -l --format='%(contents)' "$TAG" > /tmp/notes.md
+          echo "notes bytes: $(wc -c < /tmp/notes.md)"
           if ! gh release create "$TAG" \
                 --repo "$GITHUB_REPOSITORY" \
                 --title "$TAG" \
-                --notes-from-tag \
+                --notes-file /tmp/notes.md \
                 --verify-tag \
                 prompt-vault.html \
                 prompt-vault.en.html 2>&1 | tee /tmp/release.log; then
