@@ -3,6 +3,7 @@ name: Release
 # 推送 v* tag 时创建/更新 GitHub Release，并把单文件应用作为附件上传。
 # 说明取自 annotated tag 的 message（用 `git tag -a --cleanup=verbatim -F <notes-file>` 创建，
 # 否则默认 cleanup 会丢掉以 # 开头的标题行）。
+# 注意：删除远端 tag 会连带删除其 Release（GitHub 行为）；重推同名 tag 前请先等删除事件处理完。
 on:
   push:
     tags:
@@ -24,7 +25,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          set -o pipefail
+          set -euo pipefail
           git fetch --tags --force
           git tag -l --format='%(contents)' "$TAG" > /tmp/notes.md
           echo "notes bytes: $(wc -c < /tmp/notes.md)"
@@ -43,6 +44,8 @@ jobs:
               gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
                 --title "$TAG" --notes-file /tmp/notes.md \
                 --verify-tag prompt-vault.html prompt-vault.en.html
+              # 确保不是草稿（草稿对匿名用户完全不可见）
+              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
             fi
           }
 
