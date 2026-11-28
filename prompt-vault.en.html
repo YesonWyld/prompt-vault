@@ -21,6 +21,8 @@
     --danger-light: #FFF0EF;
     --success: #34C759;
     --tag-bg: #F2F2F7;
+    --auto-bg: #F0F7FF;
+    --auto-border: #B8D8FF;
     --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
     --shadow-lg: 0 8px 30px rgba(0,0,0,0.10);
     --radius: 12px;
@@ -42,6 +44,8 @@
       --danger-light: rgba(255,69,58,0.15);
       --success: #30D158;
       --tag-bg: #3A3A3C;
+      --auto-bg: rgba(10,132,255,0.12);
+      --auto-border: rgba(10,132,255,0.45);
       --shadow: 0 1px 3px rgba(0,0,0,0.2);
       --shadow-lg: 0 8px 30px rgba(0,0,0,0.3);
     }
@@ -52,8 +56,6 @@
     .card:hover { border-color: var(--border-hover); }
     .toast { background: var(--surface); color: var(--text); border: 0.5px solid var(--border); }
     .form-input, .form-textarea { background: var(--bg); }
-    .form-input.auto-generated { background: rgba(10,132,255,0.08); border-color: rgba(10,132,255,0.3); }
-    .auto-name-hint { color: var(--text-ter); }
     .tag-input-item { background: var(--accent-light); color: var(--accent); }
     ::-webkit-scrollbar-thumb { background: var(--border-hover); }
   }
@@ -99,10 +101,9 @@
   }
   .logo-icon {
     width: 32px; height: 32px;
-    background: var(--accent);
     border-radius: var(--radius-sm);
-    display: flex; align-items: center; justify-content: center;
-    color: white; font-size: 16px;
+    display: block;
+    object-fit: cover;
   }
   .search-box {
     flex: 1;
@@ -221,9 +222,10 @@
     background: var(--surface);
     border: 0.5px solid var(--border);
     border-radius: var(--radius);
-    padding: 20px;
+    padding: 20px 20px 10px;
     display: flex;
     flex-direction: column;
+    min-width: 0;
     transition: all 0.2s;
     cursor: pointer;
     position: relative;
@@ -232,7 +234,9 @@
   .card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
   .card-title {
     font-size: 15px; font-weight: 600; color: var(--text);
-    line-height: 1.4; flex: 1; padding-right: 8px;
+    line-height: 1.4; flex: 1; min-width: 0;
+    /* Single line only; long names (including legacy data) get an ellipsis */
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .card-menu { position: relative; }
   .card-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -247,11 +251,17 @@
     white-space: pre-wrap;
   }
   .card-footer {
-    display: flex; align-items: center; justify-content: space-between;
-    padding-top: 12px; border-top: 0.5px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding-top: 10px; border-top: 0.5px solid var(--border);
     font-size: 12px; color: var(--text-ter);
   }
-  .card-actions { display: flex; gap: 4px; }
+  .card-meta { display: flex; align-items: center; min-width: 0; }
+  .card-meta .card-tool { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card-meta .card-sep { margin: 0 6px; }
+  .card-meta .card-date { white-space: nowrap; }
+  .card-actions { display: flex; gap: 2px; flex: none; margin-left: -5px; }
+  .card-actions .btn-icon { width: 26px; height: 26px; border-radius: 6px; }
+  .card-actions .btn-icon svg { width: 16px; height: 16px; display: block; }
 
   /* ── Empty State ── */
   .empty-state {
@@ -276,8 +286,10 @@
     background: var(--surface);
     border-radius: 16px;
     width: 100%;
-    max-width: 720px;
-    max-height: 85vh;
+    max-width: 860px;
+    /* Long form: use the full viewport height (overlay keeps 24px top/bottom) */
+    max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -297,6 +309,34 @@
     padding: 16px 24px; border-top: 0.5px solid var(--border);
   }
 
+  /* ── Editor: two columns on wide screens (meta left, body right) ── */
+  @media (min-width: 880px) {
+    #editorModal .modal {
+      max-width: 960px;
+      height: min(calc(100vh - 48px), 920px);
+      height: min(calc(100dvh - 48px), 920px);
+    }
+    #editorModal .modal-body {
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      grid-template-rows: 1fr;
+      gap: 0;
+    }
+    .editor-meta, .editor-main {
+      display: flex; flex-direction: column; min-width: 0; min-height: 0;
+    }
+    .editor-main {
+      border-left: 0.5px solid var(--border);
+      padding-left: 28px;
+    }
+    .editor-main #bodyGroup {
+      display: flex; flex-direction: column;
+      flex: 1 1 auto; min-height: 0;
+    }
+    .editor-main #formBody { flex: 1 1 auto; resize: none; }
+    .editor-main .form-group:last-child { margin-bottom: 0; }
+  }
+
   /* ── Form ── */
   .form-group { margin-bottom: 18px; }
   .form-label {
@@ -311,10 +351,19 @@
   }
   .form-input:focus, .form-textarea:focus { border-color: var(--accent); background: var(--surface); }
   .form-textarea { resize: vertical; min-height: 180px; line-height: 1.6; }
+  /* Body editor: give it room to write without dragging it open first */
+  #formBody { min-height: clamp(260px, 34vh, 420px); }
   .textarea-counter {
-    font-size: 12px; color: var(--text-ter); text-align: right;
+    font-size: 12px; color: var(--text-sec); text-align: right;
     margin-top: 4px;
   }
+  /* Body label row: counter beside the label, visible while writing long prompts */
+  .form-label-row {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; margin-bottom: 6px;
+  }
+  .form-label-row .form-label { margin-bottom: 0; }
+  .form-label-row .textarea-counter { margin-top: 0; }
   .tag-input-row { display: flex; gap: 6px; align-items: center; }
   .tag-input-row .form-input { flex: 1; }
   .tag-add-btn {
@@ -332,9 +381,9 @@
   }
   .tag-input-item .remove-tag { cursor: pointer; font-size: 14px; opacity: 0.6; }
   .tag-input-item .remove-tag:hover { opacity: 1; }
-  .form-label .optional { font-size: 12px; color: var(--text-ter); font-weight: 400; }
-  .auto-name-hint { font-size: 12px; color: var(--text-ter); margin-top: 4px; display: flex; align-items: center; gap: 4px; }
-  .form-input.auto-generated { background: #F0F7FF; border-color: #B8D8FF; }
+  .form-label .optional { font-size: 12px; color: var(--text-sec); font-weight: 400; }
+  .auto-name-hint { font-size: 12px; color: var(--text-sec); margin-top: 4px; display: flex; align-items: center; gap: 4px; }
+  .form-input.auto-generated { background: var(--auto-bg); border-color: var(--auto-border); }
 
   /* ── Detail View ── */
   .detail-overlay {
@@ -412,10 +461,29 @@
   .tool-selector { display: flex; flex-direction: column; gap: 8px; }
   .tool-chips-row { display: flex; gap: 6px; flex-wrap: wrap; min-height: 28px; }
   .tool-chip-opt {
-    padding: 4px 12px; border-radius: 20px; font-size: 13px;
+    display: inline-flex; align-items: center; gap: 2px;
+    padding: 4px 7px 4px 12px; border-radius: 20px; font-size: 13px;
     border: 0.5px solid var(--border); background: var(--surface);
     cursor: pointer; transition: all 0.15s; color: var(--text-sec);
     user-select: none;
+  }
+  .chip-del {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 15px; height: 15px; padding: 0; border: none; border-radius: 50%;
+    background: none; color: inherit; font-size: 14px; line-height: 1;
+    cursor: pointer; opacity: .42;
+    transition: opacity .15s, background .15s, color .15s;
+  }
+  .tool-chip-opt:hover .chip-del { opacity: .7; }
+  .tool-chip-opt .chip-del:hover,
+  .tool-chip-opt .chip-del:focus-visible {
+    opacity: 1; background: var(--danger-light); color: var(--danger);
+  }
+  /* Selected chip: delete button uses a white hover, distinct from the red "click body = deselect" hover */
+  .tool-chip-opt.selected .chip-del { opacity: .65; }
+  .tool-chip-opt.selected .chip-del:hover,
+  .tool-chip-opt.selected .chip-del:focus-visible {
+    opacity: 1; background: rgba(255,255,255,.28); color: #fff;
   }
   .tool-chip-opt:hover { border-color: var(--accent); color: var(--accent); }
   .tool-chip-opt.selected { background: var(--accent); border-color: var(--accent); color: white; }
@@ -452,7 +520,7 @@
 <header class="header">
   <div class="header-inner">
     <div class="logo">
-      <div class="logo-icon">P</div>
+      <img class="logo-icon" src="data:image/png;base64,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" alt="PromptVault" width="32" height="32">
       PromptVault
     </div>
     <div class="search-box">
@@ -484,47 +552,53 @@
       <button class="btn-icon" id="editorCloseBtn">&#10005;</button>
     </div>
     <div class="modal-body">
-      <div class="form-group">
-        <label class="form-label">Name <span class="optional">(auto-generated, editable)</span></label>
-        <input class="form-input" id="formName" placeholder="Auto-generated after pasting the body…" maxlength="100">
-        <div class="auto-name-hint" id="autoNameHint" style="display:none">
-          &#10024; Name auto-generated from the body — you can edit it
+      <div class="editor-meta">
+        <div class="form-group">
+          <label class="form-label">Name <span class="optional">(auto-generated, editable)</span></label>
+          <input class="form-input" id="formName" placeholder="Auto-generated after pasting the body…" maxlength="100">
+          <div class="auto-name-hint" id="autoNameHint" style="display:none">
+            &#10024; Name auto-generated from the body — you can edit it
+          </div>
         </div>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Tools <span class="optional">(click to pick an existing tool, or type a new one)</span></label>
-        <div class="tool-selector">
-          <div class="tool-chips-row" id="toolChipsRow"></div>
-          <div class="tag-input-wrap" id="toolWrap"></div>
-          <div class="tool-input-row">
-            <div class="autocomplete-wrap" style="flex:1">
-              <input class="form-input" id="toolInput" placeholder="Type a new tool name and press Enter to add…" autocomplete="off">
-              <div class="autocomplete-dropdown" id="toolDropdown"></div>
+        <div class="form-group">
+          <label class="form-label">Tools <span class="optional">(click to pick an existing tool, or type a new one)</span></label>
+          <div class="tool-selector">
+            <div class="tool-chips-row" id="toolChipsRow"></div>
+            <div class="tag-input-wrap" id="toolWrap"></div>
+            <div class="tool-input-row">
+              <div class="autocomplete-wrap" style="flex:1">
+                <input class="form-input" id="toolInput" placeholder="Type a new tool name and press Enter to add…" autocomplete="off">
+                <div class="autocomplete-dropdown" id="toolDropdown"></div>
+              </div>
+              <button class="tag-add-btn" id="toolAddBtn">+ Add</button>
             </div>
-            <button class="tag-add-btn" id="toolAddBtn">+ Add</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tags</label>
+          <div class="tool-chips-row" id="tagSuggestRow"></div>
+          <div class="tag-input-wrap" id="tagWrap"></div>
+          <div class="tag-input-row">
+            <div class="autocomplete-wrap" style="flex:1">
+              <input class="form-input" id="tagInput" placeholder="Type a tag name and press Enter or click add…" autocomplete="off">
+              <div class="autocomplete-dropdown" id="tagDropdown"></div>
+            </div>
+            <button class="tag-add-btn" id="tagAddBtn">+ Add</button>
           </div>
         </div>
       </div>
-      <div class="form-group">
-        <label class="form-label">Tags</label>
-        <div class="tool-chips-row" id="tagSuggestRow"></div>
-        <div class="tag-input-wrap" id="tagWrap"></div>
-        <div class="tag-input-row">
-          <div class="autocomplete-wrap" style="flex:1">
-            <input class="form-input" id="tagInput" placeholder="Type a tag name and press Enter or click add…" autocomplete="off">
-            <div class="autocomplete-dropdown" id="tagDropdown"></div>
+      <div class="editor-main">
+        <div class="form-group" id="bodyGroup">
+          <div class="form-label-row">
+            <label class="form-label">Prompt Body *</label>
+            <span class="textarea-counter" id="bodyCounter">0 chars / 0 lines</span>
           </div>
-          <button class="tag-add-btn" id="tagAddBtn">+ Add</button>
+          <textarea class="form-textarea" id="formBody" placeholder="Paste or write your prompt here…"></textarea>
         </div>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Prompt Body *</label>
-        <textarea class="form-textarea" id="formBody" placeholder="Paste or write your prompt here…"></textarea>
-        <div class="textarea-counter" id="bodyCounter">0 chars / 0 lines</div>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Notes (optional)</label>
-        <textarea class="form-textarea" id="formNote" placeholder="Usage tips, effectiveness notes…" style="min-height:80px"></textarea>
+        <div class="form-group">
+          <label class="form-label">Notes (optional)</label>
+          <textarea class="form-textarea" id="formNote" placeholder="Usage tips, effectiveness notes…" style="min-height:80px"></textarea>
+        </div>
       </div>
     </div>
     <div class="modal-footer">
@@ -580,6 +654,22 @@ function saveData(data) {
   }
 }
 
+// ── Default tools/tags the user deleted (persisted so seeds do not reappear) ──
+const HIDDEN_KEY = 'promptvault_hidden';
+let hiddenNames = (function() {
+  try {
+    const v = JSON.parse(localStorage.getItem(HIDDEN_KEY)) || {};
+    return { tools: Array.isArray(v.tools) ? v.tools : [], tags: Array.isArray(v.tags) ? v.tags : [] };
+  } catch (e) { return { tools: [], tags: [] }; }
+})();
+function saveHiddenNames() {
+  try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(hiddenNames)); } catch (e) {}
+}
+// Comma / ideographic-comma separated name list
+function splitList(s) {
+  return (s || '').split(/[,，、]+/).map(t => t.trim()).filter(Boolean);
+}
+
 let prompts = loadData();
 let editingId = null;
 let currentDetailId = null;
@@ -605,25 +695,49 @@ function escHtml(s) {
     .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
+// ── Name: first body line, capped to one line (CSS truncates on overflow) ──
+const NAME_MAX = 20;
+function nameFromBody(body) {
+  const firstLine = (body || '').split(/\n/)[0].trim();
+  if (!firstLine) return 'Untitled prompt';
+  return firstLine.length > NAME_MAX ? firstLine.slice(0, NAME_MAX) + '\u2026' : firstLine;
+}
+
 // ── Auto-name from body ──
 function autoName() {
   const body = document.getElementById('formBody').value.trim();
   const nameInput = document.getElementById('formName');
-  // If body is empty, clear auto-generated name
+  // Empty body: clear only the auto-generated name, keep auto-naming eligible
   if (!body) {
-    if (nameInput.dataset.auto === '1') { nameInput.value = ''; nameInput.dataset.auto = '0'; }
+    if (nameInput.dataset.auto === '1') {
+      nameInput.value = '';
+      nameInput.classList.remove('auto-generated');
+    }
     document.getElementById('autoNameHint').style.display = 'none';
     return;
   }
   // If user has manually edited the name (auto set to '0'), don't overwrite
   if (nameInput.dataset.auto !== '1') return;
-  // Extract first line as name
-  const firstLine = body.split(/\n/)[0].trim();
-  let name = firstLine.length > 50 ? firstLine.slice(0, 50) + '\u2026' : firstLine;
-  if (!name) name = 'Untitled prompt';
-  nameInput.value = name;
+  // Use the first body line as the name (length-capped)
+  nameInput.value = nameFromBody(body);
   nameInput.classList.add('auto-generated');
   document.getElementById('autoNameHint').style.display = 'flex';
+}
+
+// ── Body textarea auto-grow: grow only, keep any manual height ──
+function growBodyTextarea() {
+  const el = document.getElementById('formBody');
+  const mb = el && el.closest('.modal-body');
+  if (!el || !mb) return;
+  // Two-column layout: flex fills the textarea, no auto-grow needed
+  if (getComputedStyle(mb).display === 'grid') return;
+  const mbRect = mb.getBoundingClientRect();
+  // Textarea position in the content flow (stable while the modal scrolls) + bottom gap
+  const topInContent = el.getBoundingClientRect().top - mbRect.top + mb.scrollTop;
+  const cap = mb.clientHeight - topInContent - 12;
+  if (cap > 0 && el.scrollHeight > el.clientHeight + 2 && el.offsetHeight < cap) {
+    el.style.height = Math.min(el.scrollHeight + 2, cap) + 'px';
+  }
 }
 
 // ── Body textarea character counter ── [#12]
@@ -644,11 +758,10 @@ const DEFAULT_TOOLS = ['Claude Code', 'Doubao', 'Codex', 'Workbuddy'];
 
 function getAllTools() {
   const map = {};
-  // Seed defaults first (count 0 = shown but not highlighted)
-  DEFAULT_TOOLS.forEach(t => { map[t] = map[t] || 0; });
+  // Seed defaults first (count 0 = shown but not highlighted); deleted defaults stay hidden
+  DEFAULT_TOOLS.filter(t => !hiddenNames.tools.includes(t)).forEach(t => { map[t] = map[t] || 0; });
   prompts.forEach(p => {
-    if (!p.tool) return;
-    p.tool.split(/[,，、]+/).map(t => t.trim()).filter(Boolean).forEach(t => {
+    splitList(p.tool).forEach(t => {
       map[t] = (map[t] || 0) + 1;
     });
   });
@@ -669,7 +782,10 @@ function renderToolChipsRow() {
   if (!allTools.length) { row.innerHTML = ''; return; }
   row.innerHTML = allTools.map(([t]) =>
     '<span class="tool-chip-opt' + (formTools.includes(t) ? ' selected' : '') +
-    '" data-tool="' + escHtml(t) + '">' + escHtml(t) + '</span>'
+    '" data-tool="' + escHtml(t) + '">' + escHtml(t) +
+    '<button type="button" class="chip-del" data-del-tool="' + escHtml(t) +
+    '" title="Remove tool from list" aria-label="Remove tool ' + escHtml(t) + '">&times;</button>' +
+    '</span>'
   ).join('');
 }
 
@@ -677,7 +793,7 @@ function renderToolChips() {
   const wrap = document.getElementById('toolWrap');
   wrap.innerHTML = formTools.map((t, i) =>
     '<span class="tag-input-item">' + escHtml(t) +
-    '<span class="remove-tag" data-idx="' + i + '">&times;</span></span>'
+    '<span class="remove-tag" data-idx="' + i + '" title="Remove from this prompt">&times;</span></span>'
   ).join('');
 }
 
@@ -785,7 +901,7 @@ function renderTagChips() {
   const wrap = document.getElementById('tagWrap');
   wrap.innerHTML = formTags.map((t, i) =>
     '<span class="tag-input-item">' + escHtml(t) +
-    '<span class="remove-tag" data-idx="' + i + '">&times;</span></span>'
+    '<span class="remove-tag" data-idx="' + i + '" title="Remove from this prompt">&times;</span></span>'
   ).join('');
 }
 
@@ -803,7 +919,7 @@ function getAllTags() {
 // Used by the editor dialog: default seeds + existing historical tags
 function getAllTagSuggestions() {
   const map = {};
-  DEFAULT_TAGS.forEach(t => { map[t] = map[t] || 0; });
+  DEFAULT_TAGS.filter(t => !hiddenNames.tags.includes(t)).forEach(t => { map[t] = map[t] || 0; });
   prompts.forEach(p => (p.tags || []).forEach(t => { map[t] = (map[t] || 0) + 1; }));
   return Object.entries(map).sort((a, b) => {
     if (b[1] !== a[1]) return b[1] - a[1];
@@ -822,7 +938,10 @@ function renderTagSuggestRow() {
   if (!all.length) { row.innerHTML = ''; return; }
   row.innerHTML = all.map(([t]) =>
     '<span class="tool-chip-opt' + (formTags.includes(t) ? ' selected' : '') +
-    '" data-suggest-tag="' + escHtml(t) + '">' + escHtml(t) + '</span>'
+    '" data-suggest-tag="' + escHtml(t) + '">' + escHtml(t) +
+    '<button type="button" class="chip-del" data-del-tag="' + escHtml(t) +
+    '" title="Remove tag from list" aria-label="Remove tag ' + escHtml(t) + '">&times;</button>' +
+    '</span>'
   ).join('');
 }
 
@@ -832,6 +951,43 @@ function toggleSuggestTag(name) {
   else formTags.push(name);
   renderTagChips();
   renderTagSuggestRow();
+}
+
+// ── Remove tools / tags from the list (works for seeds and custom entries) ──
+function removeToolFromList(name) {
+  const used = prompts.filter(p => splitList(p.tool).includes(name));
+  if (used.length && !confirm('"' + name + '" is used by ' + used.length +
+    ' prompt(s).\nRemoving it will also remove it from those prompts. Continue?')) return;
+  used.forEach(p => { p.tool = splitList(p.tool).filter(t => t !== name).join('\u3001'); });
+  if (used.length) saveData(prompts);
+  formTools = formTools.filter(t => t !== name);
+  if (DEFAULT_TOOLS.includes(name) && !hiddenNames.tools.includes(name)) {
+    hiddenNames.tools.push(name);
+    saveHiddenNames();
+  }
+  renderToolChips();
+  renderToolChipsRow();
+  renderList();
+  flashToast('Removed tool "' + name + '"');
+}
+
+function removeTagFromList(name) {
+  const used = prompts.filter(p => (p.tags || []).includes(name));
+  if (used.length && !confirm('"' + name + '" is used by ' + used.length +
+    ' prompt(s).\nRemoving it will also remove it from those prompts. Continue?')) return;
+  used.forEach(p => { p.tags = (p.tags || []).filter(t => t !== name); });
+  if (used.length) saveData(prompts);
+  formTags = formTags.filter(t => t !== name);
+  // If the active filter is this tag, clear it so the list is not empty
+  if (activeTag === name) activeTag = null;
+  if (DEFAULT_TAGS.includes(name) && !hiddenNames.tags.includes(name)) {
+    hiddenNames.tags.push(name);
+    saveHiddenNames();
+  }
+  renderTagChips();
+  renderTagSuggestRow();
+  renderList();
+  flashToast('Removed tag "' + name + '"');
 }
 
 // ── Render Tag Filter (event delegation) ── [#1]
@@ -870,6 +1026,24 @@ function getFiltered() {
   }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 
+// ── Card action icons: one 16px grid, single stroke width ──
+function cardIcon(paths) {
+  return '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+}
+const CARD_ICON = {
+  copy: cardIcon(
+    '<rect x="5.5" y="5.5" width="8" height="8" rx="1.4"/>' +
+    '<path d="M10.5 5.5V3.4a1.4 1.4 0 0 0-1.4-1.4H3.4A1.4 1.4 0 0 0 2 3.4v5.7a1.4 1.4 0 0 0 1.4 1.4h2.1"/>'
+  ),
+  edit: cardIcon('<path d="M11 2.3a1.4 1.4 0 0 1 2 2L4.7 12.7l-2.7.7.7-2.7Z"/>'),
+  delete: cardIcon(
+    '<path d="M2.8 4.5h10.4"/>' +
+    '<path d="M12.3 4.5v8.2a1.4 1.4 0 0 1-1.4 1.4H5.1a1.4 1.4 0 0 1-1.4-1.4V4.5"/>' +
+    '<path d="M6.2 4.5V3a1.1 1.1 0 0 1 1.1-1.1h1.4A1.1 1.1 0 0 1 9.8 3v1.5"/>'
+  )
+};
+
 function renderList() {
   renderTagFilter();
   const list = getFiltered();
@@ -894,37 +1068,58 @@ function renderList() {
     const preview = (p.body || '').replace(/\n/g, ' ').slice(0, 120);
     const date = p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-US') : '';
     const updated = p.updatedAt ? new Date(p.updatedAt).toLocaleDateString('en-US') : '';
+    const dateText = updated || date;
+    // Tool and date are joined with a separator only when both exist
+    const metaParts = [];
+    if (p.tool) metaParts.push('<span class="card-tool">' + escHtml(p.tool) + '</span>');
+    if (dateText) metaParts.push('<span class="card-date">' + dateText + '</span>');
+    const metaHtml = metaParts.join('<span class="card-sep">\u00B7</span>');
     return '<div class="card" data-id="' + p.id + '">' +
         '<div class="card-header">' +
-          '<div class="card-title">' + escHtml(p.name) + '</div>' +
-          '<div class="card-actions">' +
-            '<button class="btn-icon danger" data-action="delete" data-id="' + p.id + '" title="Delete">&#128465;</button>' +
-          '</div>' +
+          '<div class="card-title" title="' + escHtml(p.name) + '">' + escHtml(p.name) + '</div>' +
         '</div>' +
         ((p.tags || []).length ? '<div class="card-tags">' + (p.tags || []).map(t => '<span class="card-tag">' + escHtml(t) + '</span>').join('') + '</div>' : '') +
         '<div class="card-preview">' + escHtml(preview) + ((p.body || '').length > 120 ? '\u2026' : '') + '</div>' +
         '<div class="card-footer">' +
-          '<span>' + (p.tool ? escHtml(p.tool) : '') + '</span>' +
-          '<span>' + (updated || date) + '</span>' +
+          '<div class="card-actions">' +
+            '<button class="btn-icon" data-action="copy" data-id="' + p.id + '" title="Copy prompt" aria-label="Copy prompt">' + CARD_ICON.copy + '</button>' +
+            '<button class="btn-icon" data-action="edit" data-id="' + p.id + '" title="Edit prompt" aria-label="Edit prompt">' + CARD_ICON.edit + '</button>' +
+            '<button class="btn-icon danger" data-action="delete" data-id="' + p.id + '" title="Delete prompt" aria-label="Delete prompt">' + CARD_ICON.delete + '</button>' +
+          '</div>' +
+          '<div class="card-meta">' + metaHtml + '</div>' +
         '</div>' +
       '</div>';
   }).join('');
 }
 
 function handleCardGridClick(e) {
-  // Check delete button first
-  const deleteBtn = e.target.closest('[data-action="delete"]');
-  if (deleteBtn) {
+  // Card action buttons (copy / edit / delete)
+  const actionBtn = e.target.closest('[data-action]');
+  if (actionBtn) {
     e.stopPropagation();
-    const id = deleteBtn.dataset.id;
+    const id = actionBtn.dataset.id;
     const p = prompts.find(x => x.id === id);
     if (!p) return;
-    if (!confirm('\u786E\u5B9A\u5220\u9664\u300C' + p.name + '\u300D\uFF1F')) return;
-    prompts = prompts.filter(x => x.id !== id);
-    saveData(prompts);
-    renderList();
-    flashToast('\u5DF2\u5220\u9664');
-    return;
+    const action = actionBtn.dataset.action;
+
+    if (action === 'copy') {
+      copyToClipboard(p.body || '',
+        () => flashToast('Copied to clipboard \u2705'),
+        () => flashToast('Copy failed, please copy manually'));
+      return;
+    }
+    if (action === 'edit') {
+      openEditor(id);
+      return;
+    }
+    if (action === 'delete') {
+      if (!confirm('Delete "' + p.name + '"?')) return;
+      prompts = prompts.filter(x => x.id !== id);
+      saveData(prompts);
+      renderList();
+      flashToast('Deleted');
+      return;
+    }
   }
   // Otherwise open detail
   const card = e.target.closest('[data-id]');
@@ -938,11 +1133,13 @@ function openEditor(id) {
   formTools = [];
   document.getElementById('editorTitle').textContent = id ? 'Edit Prompt' : 'New Prompt';
   document.getElementById('formName').value = '';
-  document.getElementById('formName').dataset.auto = '0';
+  document.getElementById('formName').dataset.auto = '1';
   document.getElementById('formName').classList.remove('auto-generated');
   document.getElementById('autoNameHint').style.display = 'none';
   document.getElementById('toolInput').value = '';
   document.getElementById('formBody').value = '';
+  document.getElementById('formBody').style.height = '';
+  document.querySelector('#editorModal .modal-body').scrollTop = 0;
   document.getElementById('formNote').value = '';
   updateBodyCounter();
 
@@ -950,7 +1147,7 @@ function openEditor(id) {
     const p = prompts.find(x => x.id === id);
     if (p) {
       document.getElementById('formName').value = p.name || '';
-      document.getElementById('formName').dataset.auto = '0';
+      document.getElementById('formName').dataset.auto = p.name ? '0' : '1';
 // Backward compatibility: tool may be a comma-separated string
       formTools = p.tool
         ? p.tool.split(/[,，、]+/).map(t => t.trim()).filter(Boolean)
@@ -966,11 +1163,13 @@ function openEditor(id) {
   renderToolChipsRow();
   updateBodyCounter();
   document.getElementById('editorModal').classList.add('open');
+  growBodyTextarea();
   setTimeout(() => document.getElementById('formBody').focus(), 100);
 }
 
 function closeEditor() {
   document.getElementById('editorModal').classList.remove('open');
+  document.getElementById('formBody').style.height = '';
   editingId = null;
   closeDropdown('tagDropdown');
   closeDropdown('toolDropdown');
@@ -992,15 +1191,13 @@ function savePrompt() {
 
   let name = document.getElementById('formName').value.trim();
   const body = document.getElementById('formBody').value.trim();
+  const isEdit = !!editingId;
     if (!body) { flashToast('Please paste or enter the prompt body'); document.getElementById('formBody').focus(); return; }
-  if (!name) {
-    const firstLine = body.split(/\n/)[0].trim();
-    name = firstLine.length > 50 ? firstLine.slice(0, 50) + '…' : (firstLine || 'Untitled prompt');
-  }
+  if (!name) name = nameFromBody(body);
   const tool = formTools.join('、');
   const note = document.getElementById('formNote').value.trim();
 
-  if (editingId) {
+  if (isEdit) {
     const idx = prompts.findIndex(x => x.id === editingId);
     if (idx >= 0) {
       prompts[idx] = { ...prompts[idx], name, tool, tags: [...formTags], body, note, updatedAt: Date.now() };
@@ -1011,7 +1208,7 @@ function savePrompt() {
   saveData(prompts);
   closeEditor();
   renderList();
-  flashToast(editingId ? 'Prompt updated' : 'Prompt saved');
+  flashToast(isEdit ? 'Prompt updated' : 'Prompt saved');
 }
 
 // ── Detail ──
@@ -1195,8 +1392,19 @@ function debouncedSearch() {
 document.getElementById('searchInput').addEventListener('input', debouncedSearch);
 
 // [#8] oninput/onpaste for body textarea via addEventListener
-document.getElementById('formBody').addEventListener('input', () => { autoName(); updateBodyCounter(); });
-document.getElementById('formBody').addEventListener('paste', () => setTimeout(() => { autoName(); updateBodyCounter(); }, 0));
+document.getElementById('formBody').addEventListener('input', () => { autoName(); updateBodyCounter(); growBodyTextarea(); });
+document.getElementById('formBody').addEventListener('paste', () => setTimeout(() => { autoName(); updateBodyCounter(); growBodyTextarea(); }, 0));
+
+// Manually edited names are no longer overwritten; clearing the name restores auto-naming
+document.getElementById('formName').addEventListener('input', () => {
+  const nameInput = document.getElementById('formName');
+  const autoEligible = !nameInput.value.trim();
+  nameInput.dataset.auto = autoEligible ? '1' : '0';
+  if (!autoEligible) {
+    nameInput.classList.remove('auto-generated');
+    document.getElementById('autoNameHint').style.display = 'none';
+  }
+});
 
 // Tag input Enter
 document.getElementById('tagInput').addEventListener('keydown', e => {
@@ -1217,12 +1425,16 @@ document.getElementById('toolAddBtn').addEventListener('click', () => addTool())
 
 // Tool chips quick-select (event delegation)
 document.getElementById('toolChipsRow').addEventListener('click', e => {
+  const del = e.target.closest('[data-del-tool]');
+  if (del) { e.stopPropagation(); removeToolFromList(del.dataset.delTool); return; }
   const chip = e.target.closest('[data-tool]');
   if (chip) toggleTool(chip.dataset.tool);
 });
 
 // Tag suggest row quick-select (event delegation)
 document.getElementById('tagSuggestRow').addEventListener('click', e => {
+  const del = e.target.closest('[data-del-tag]');
+  if (del) { e.stopPropagation(); removeTagFromList(del.dataset.delTag); return; }
   const chip = e.target.closest('[data-suggest-tag]');
   if (chip) toggleSuggestTag(chip.dataset.suggestTag);
 });
@@ -1295,7 +1507,7 @@ document.addEventListener('keydown', e => {
 
 <!-- Footer -->
 <footer class="app-footer">
-  v1.4.0 20260808 · <a href="https://github.com/YesonWyld/prompt-vault" target="_blank" rel="noopener">YesonWyld</a>
+  v1.5.0 20261128 · <a href="https://github.com/YesonWyld/prompt-vault" target="_blank" rel="noopener">YesonWyld</a>
 </footer>
 
 </body>

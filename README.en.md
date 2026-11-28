@@ -9,13 +9,16 @@ A **zero-dependency, single-file** AI prompt manager. Runs directly in your brow
 ## ✨ Features
 
 - **📝 Prompt management** — create, edit, delete and view AI prompts; supports name, body, notes, tools and tags
+- **🖥️ Two-column editor** — at ≥880px the editor puts metadata on the left and the body on the right; the body grows with the window. Narrow screens fall back to one column
+- **⚡ Card quick actions** — copy / edit / delete straight from each card; tool and date share one right-aligned line; titles stay on a single line with an ellipsis
 - **🏷️ Tag categories** — custom tag system; filter prompts by tag, with tag autocomplete
 - **🔍 Full-text search** — searches name, body, tags and tool names, with a 200ms debounce
 - **🛠️ Tool association** — mark which AI tool each prompt targets (Claude Code, Doubao, Codex, etc.); multiple tools supported
+- **🧹 Tool & tag cleanup** — the × on a quick-pick chip removes it from the list; entries in use are cleaned up after confirmation, and deletions persist
 - **📱 Responsive design** — desktop and mobile, adaptive card grid
 - **🌗 Dark mode** — automatically follows the system theme (`prefers-color-scheme`), Apple-style UI
 - **📦 Import / Export** — JSON format; drag-and-drop a JSON file to import
-- **✍️ Auto-naming** — extracts the name from the first line when you paste a prompt body
+- **✍️ Auto-naming** — extracts the name from the first line when you paste a prompt body (capped at 20 characters); manual edits are never overwritten
 - **📊 Word count** — real-time character and line count for the body
 - **🔒 Local data only** — everything stays in browser localStorage; no privacy leaks
 
