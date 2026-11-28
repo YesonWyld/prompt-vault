@@ -1,0 +1,30 @@
+name: Release
+
+# 推送 v* tag 时自动创建 GitHub Release，并把单文件应用作为附件上传。
+# 说明取自 annotated tag 的 message（git tag -a -F <notes-file>）。
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create release from tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$TAG" \
+            --notes-from-tag \
+            --verify-tag \
+            prompt-vault.html \
+            prompt-vault.en.html
