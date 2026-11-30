@@ -1138,10 +1138,13 @@ function handleCardGridClick(e) {
 
 // ── Editor ──
 function openEditor(id) {
-  editingId = id || null;
+  // String ids only: bound directly as a click listener this function receives the
+  // Event object, which would be taken as an edit target and silently drop new content
+  const pid = typeof id === 'string' ? id : null;
+  editingId = pid;
   formTags = [];
   formTools = [];
-  document.getElementById('editorTitle').textContent = id ? 'Edit Prompt' : 'New Prompt';
+  document.getElementById('editorTitle').textContent = pid ? 'Edit Prompt' : 'New Prompt';
   document.getElementById('formName').value = '';
   document.getElementById('formName').dataset.auto = '1';
   document.getElementById('formName').classList.remove('auto-generated');
@@ -1153,8 +1156,8 @@ function openEditor(id) {
   document.getElementById('formNote').value = '';
   updateBodyCounter();
 
-  if (id) {
-    const p = prompts.find(x => x.id === id);
+  if (pid) {
+    const p = prompts.find(x => x.id === pid);
     if (p) {
       document.getElementById('formName').value = p.name || '';
       document.getElementById('formName').dataset.auto = p.name ? '0' : '1';
@@ -1202,6 +1205,7 @@ function savePrompt() {
   let name = document.getElementById('formName').value.trim();
   const body = document.getElementById('formBody').value.trim();
   const isEdit = !!editingId;
+  let updated = false;
     if (!body) { flashToast('Please paste or enter the prompt body'); document.getElementById('formBody').focus(); return; }
   if (!name) name = nameFromBody(body);
   const tool = formTools.join('、');
@@ -1211,14 +1215,17 @@ function savePrompt() {
     const idx = prompts.findIndex(x => x.id === editingId);
     if (idx >= 0) {
       prompts[idx] = { ...prompts[idx], name, tool, tags: [...formTags], body, note, updatedAt: Date.now() };
+      updated = true;
     }
-  } else {
+  }
+  // Edit target gone (e.g. deleted in another tab): save as new instead of losing it
+  if (!updated) {
     prompts.unshift({ id: genId(), name, tool, tags: [...formTags], body, note, createdAt: Date.now(), updatedAt: Date.now() });
   }
   saveData(prompts);
   closeEditor();
   renderList();
-  flashToast(isEdit ? 'Prompt updated' : 'Prompt saved');
+  flashToast(updated ? 'Prompt updated' : 'Prompt saved');
 }
 
 // ── Detail ──
@@ -1490,7 +1497,7 @@ document.getElementById('toolWrap').addEventListener('click', e => {
 // Control buttons (migrated from inline onclick handlers)
 document.getElementById('importBtn').addEventListener('click', importJSON);
 document.getElementById('exportBtn').addEventListener('click', exportJSON);
-document.getElementById('newBtn').addEventListener('click', openEditor);
+document.getElementById('newBtn').addEventListener('click', () => openEditor());
 document.getElementById('editorCloseBtn').addEventListener('click', closeEditor);
 document.getElementById('editorCancelBtn').addEventListener('click', closeEditor);
 document.getElementById('editorSaveBtn').addEventListener('click', savePrompt);

@@ -1138,10 +1138,13 @@ function handleCardGridClick(e) {
 
 // ── Editor ──
 function openEditor(id) {
-  editingId = id || null;
+  // 只认字符串 id：本函数被直接当 click 监听器时会收到 Event 对象，
+  // 若当成编辑态会找不到目标提示词，保存时静默丢弃新内容
+  const pid = typeof id === 'string' ? id : null;
+  editingId = pid;
   formTags = [];
   formTools = [];
-  document.getElementById('editorTitle').textContent = id ? '编辑提示词' : '新建提示词';
+  document.getElementById('editorTitle').textContent = pid ? '编辑提示词' : '新建提示词';
   document.getElementById('formName').value = '';
   document.getElementById('formName').dataset.auto = '1';
   document.getElementById('formName').classList.remove('auto-generated');
@@ -1153,8 +1156,8 @@ function openEditor(id) {
   document.getElementById('formNote').value = '';
   updateBodyCounter();
 
-  if (id) {
-    const p = prompts.find(x => x.id === id);
+  if (pid) {
+    const p = prompts.find(x => x.id === pid);
     if (p) {
       document.getElementById('formName').value = p.name || '';
       document.getElementById('formName').dataset.auto = p.name ? '0' : '1';
@@ -1202,6 +1205,7 @@ function savePrompt() {
   let name = document.getElementById('formName').value.trim();
   const body = document.getElementById('formBody').value.trim();
   const isEdit = !!editingId;
+  let updated = false;
   if (!body) { flashToast('请粘贴或输入提示词正文'); document.getElementById('formBody').focus(); return; }
   if (!name) name = nameFromBody(body);
   const tool = formTools.join('、');
@@ -1211,14 +1215,17 @@ function savePrompt() {
     const idx = prompts.findIndex(x => x.id === editingId);
     if (idx >= 0) {
       prompts[idx] = { ...prompts[idx], name, tool, tags: [...formTags], body, note, updatedAt: Date.now() };
+      updated = true;
     }
-  } else {
+  }
+  // 编辑目标已不存在（如另一标签页删除）时按新建处理，避免保存后静默丢数据
+  if (!updated) {
     prompts.unshift({ id: genId(), name, tool, tags: [...formTags], body, note, createdAt: Date.now(), updatedAt: Date.now() });
   }
   saveData(prompts);
   closeEditor();
   renderList();
-  flashToast(isEdit ? '提示词已更新' : '提示词已保存');
+  flashToast(updated ? '提示词已更新' : '提示词已保存');
 }
 
 // ── Detail ──
@@ -1490,7 +1497,7 @@ document.getElementById('toolWrap').addEventListener('click', e => {
 // Control buttons (migrated from inline onclick handlers)
 document.getElementById('importBtn').addEventListener('click', importJSON);
 document.getElementById('exportBtn').addEventListener('click', exportJSON);
-document.getElementById('newBtn').addEventListener('click', openEditor);
+document.getElementById('newBtn').addEventListener('click', () => openEditor());
 document.getElementById('editorCloseBtn').addEventListener('click', closeEditor);
 document.getElementById('editorCancelBtn').addEventListener('click', closeEditor);
 document.getElementById('editorSaveBtn').addEventListener('click', savePrompt);
