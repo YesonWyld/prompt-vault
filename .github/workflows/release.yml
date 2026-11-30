@@ -30,6 +30,15 @@ jobs:
           git tag -l --format='%(contents)' "$TAG" > /tmp/notes.md
           echo "notes bytes: $(wc -c < /tmp/notes.md)"
 
+          # tag message 带 <!-- draft --> 时保留草稿（人工在 UI 发布后才对匿名用户可见）；
+          # 否则维持默认行为：直接发布。
+          if grep -qF '<!-- draft -->' /tmp/notes.md; then
+            echo "draft marker found: release stays a draft"
+            DRAFT_FLAG="--draft"
+          else
+            DRAFT_FLAG=""
+          fi
+
           release_exists() { gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; }
 
           sync_release() {
@@ -43,9 +52,11 @@ jobs:
               echo "release missing: creating"
               gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
                 --title "$TAG" --notes-file /tmp/notes.md \
-                --verify-tag prompt-vault.html prompt-vault.en.html
-              # 确保不是草稿（草稿对匿名用户完全不可见）
-              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+                --verify-tag ${DRAFT_FLAG:+"$DRAFT_FLAG"} prompt-vault.html prompt-vault.en.html
+              # 未指定草稿时确保不是草稿（草稿对匿名用户完全不可见）
+              if [ -z "$DRAFT_FLAG" ]; then
+                gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+              fi
             fi
           }
 
