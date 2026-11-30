@@ -27,6 +27,9 @@
     --shadow-lg: 0 8px 30px rgba(0,0,0,0.10);
     --radius: 12px;
     --radius-sm: 8px;
+    /* Content column grows with the viewport up to a cap; fluid gutter on the sides */
+    --gutter: clamp(16px, 2.5vw, 40px);
+    --content-max: 2500px;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -74,7 +77,7 @@
   .header {
     background: var(--surface);
     border-bottom: 0.5px solid var(--border);
-    padding: 16px 24px;
+    padding: 16px 0;
     position: sticky;
     top: 0;
     z-index: 100;
@@ -82,8 +85,9 @@
     background: rgba(255,255,255,0.85);
   }
   .header-inner {
-    max-width: 960px;
+    max-width: var(--content-max);
     margin: 0 auto;
+    padding-inline: var(--gutter);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -163,9 +167,9 @@
 
   /* ── Main Layout ── */
   .main {
-    max-width: 960px;
+    max-width: var(--content-max);
     margin: 0 auto;
-    padding: 24px;
+    padding: 24px var(--gutter);
   }
 
   /* ── Drop Zone ── */
@@ -213,6 +217,7 @@
   /* ── Card Grid ── */
   .card-grid {
     display: grid;
+    /* Column count follows the container: cards ≥290px, up to 6 columns */
     grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
     gap: 16px;
   }
@@ -337,6 +342,11 @@
     .editor-main .form-group:last-child { margin-bottom: 0; }
   }
 
+  /* ── Ultra-wide: give the editor modal one wider step ── */
+  @media (min-width: 1600px) {
+    #editorModal .modal { max-width: 1120px; }
+  }
+
   /* ── Form ── */
   .form-group { margin-bottom: 18px; }
   .form-label {
@@ -433,7 +443,7 @@
   @media (max-width: 640px) {
     .header-inner { flex-direction: column; align-items: stretch; }
     .search-box { max-width: 100%; }
-    .main { padding: 16px; }
+    .main { padding: 16px var(--gutter); }
     .card-grid { grid-template-columns: 1fr; }
     .modal { max-height: 95vh; border-radius: 16px 16px 0 0; margin-top: auto; }
     .detail-panel { max-width: 100%; }

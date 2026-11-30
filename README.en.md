@@ -15,7 +15,7 @@ A **zero-dependency, single-file** AI prompt manager. Runs directly in your brow
 - **🔍 Full-text search** — searches name, body, tags and tool names, with a 200ms debounce
 - **🛠️ Tool association** — mark which AI tool each prompt targets (Claude Code, Doubao, Codex, etc.); multiple tools supported
 - **🧹 Tool & tag cleanup** — the × on a quick-pick chip removes it from the list; entries in use are cleaned up after confirmation, and deletions persist
-- **📱 Responsive design** — desktop and mobile, adaptive card grid
+- **📱 Responsive design** — column count follows the viewport (1 on phones up to 7 on a 2560px display); the content column grows with the screen and caps at 2500px
 - **🌗 Dark mode** — automatically follows the system theme (`prefers-color-scheme`), Apple-style UI
 - **📦 Import / Export** — JSON format; drag-and-drop a JSON file to import
 - **✍️ Auto-naming** — extracts the name from the first line when you paste a prompt body (capped at 20 characters); manual edits are never overwritten

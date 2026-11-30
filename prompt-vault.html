@@ -27,6 +27,9 @@
     --shadow-lg: 0 8px 30px rgba(0,0,0,0.10);
     --radius: 12px;
     --radius-sm: 8px;
+    /* 内容栏随视口伸展并封顶：侧边留白用流式 gutter，宽屏自动多出列 */
+    --gutter: clamp(16px, 2.5vw, 40px);
+    --content-max: 2500px;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -74,7 +77,7 @@
   .header {
     background: var(--surface);
     border-bottom: 0.5px solid var(--border);
-    padding: 16px 24px;
+    padding: 16px 0;
     position: sticky;
     top: 0;
     z-index: 100;
@@ -82,8 +85,9 @@
     background: rgba(255,255,255,0.85);
   }
   .header-inner {
-    max-width: 960px;
+    max-width: var(--content-max);
     margin: 0 auto;
+    padding-inline: var(--gutter);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -163,9 +167,9 @@
 
   /* ── Main Layout ── */
   .main {
-    max-width: 960px;
+    max-width: var(--content-max);
     margin: 0 auto;
-    padding: 24px;
+    padding: 24px var(--gutter);
   }
 
   /* ── Drop Zone ── */
@@ -213,6 +217,7 @@
   /* ── Card Grid ── */
   .card-grid {
     display: grid;
+    /* 列数由容器宽度自动决定：卡片 ≥290px，宽屏最多 6 列 */
     grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
     gap: 16px;
   }
@@ -337,6 +342,11 @@
     .editor-main .form-group:last-child { margin-bottom: 0; }
   }
 
+  /* ── 超宽屏：编辑弹窗再宽一档，正文区更舒展 ── */
+  @media (min-width: 1600px) {
+    #editorModal .modal { max-width: 1120px; }
+  }
+
   /* ── Form ── */
   .form-group { margin-bottom: 18px; }
   .form-label {
@@ -433,7 +443,7 @@
   @media (max-width: 640px) {
     .header-inner { flex-direction: column; align-items: stretch; }
     .search-box { max-width: 100%; }
-    .main { padding: 16px; }
+    .main { padding: 16px var(--gutter); }
     .card-grid { grid-template-columns: 1fr; }
     .modal { max-height: 95vh; border-radius: 16px 16px 0 0; margin-top: auto; }
     .detail-panel { max-width: 100%; }
